@@ -25,22 +25,35 @@ export default function Dashboard() {
       </header>
 
       <main className="flex-1 px-4 py-6">
-        {/* Participation Giver — first and most prominent */}
-        <Link
-          to="/participation"
-          className="block w-full py-5 px-4 rounded-2xl bg-primary-600 text-white text-lg font-bold text-center hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 mb-6 shadow-md"
-        >
-          PARTICIPATION GIVER
-        </Link>
-
         <p className="text-slate-600 mb-4">Welcome back. Manage your periods and students from here.</p>
 
-        <Link
-          to="/periods"
-          className="block w-full py-4 px-4 rounded-xl border-2 border-slate-300 text-slate-700 font-medium text-center hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
-        >
-          View & add periods
-        </Link>
+        {/* Give participation points — main action */}
+        <section className="mb-6" aria-label="Give participation points">
+          <h2 className="text-sm font-bold text-slate-800 mb-2 uppercase tracking-wide">
+            Give participation points
+          </h2>
+          <Link
+            to="/participation"
+            className="block w-full py-5 px-4 rounded-2xl text-white text-lg font-bold text-center hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 mb-2 shadow-lg border-2 border-emerald-700"
+            style={{ backgroundColor: '#059669' }}
+          >
+            PARTICIPATION GIVER
+          </Link>
+          <p className="text-xs text-slate-500">Tap to choose a period and give points to students.</p>
+        </section>
+
+        {/* Manage periods */}
+        <section aria-label="Manage periods">
+          <h2 className="text-sm font-bold text-slate-800 mb-2 uppercase tracking-wide">
+            Manage classes
+          </h2>
+          <Link
+            to="/periods"
+            className="block w-full py-4 px-4 rounded-xl border-2 border-slate-300 text-slate-700 font-medium text-center hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+          >
+            View & add periods
+          </Link>
+        </section>
       </main>
     </div>
   )
