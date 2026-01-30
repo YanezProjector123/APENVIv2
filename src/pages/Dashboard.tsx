@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 
 export default function Dashboard() {
   const navigate = useNavigate()
+  const showDebug = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug')
 
   async function handleSignOut() {
     await supabase.auth.signOut()
@@ -25,6 +26,14 @@ export default function Dashboard() {
 
       <main className="flex-1 px-4 py-6">
         <p className="text-slate-600 mb-4">Welcome back. Manage your periods and students from here.</p>
+        {showDebug && (
+          <div className="mb-4 p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-sm">
+            <p className="font-semibold">Debug panel (Dashboard)</p>
+            <p>Expected buttons: View &amp; add periods, Participation Giver</p>
+            <p>Route for Participation: /participation</p>
+            <p>Mode: {import.meta.env.MODE}</p>
+          </div>
+        )}
 
         {/* 1. View & add periods — first */}
         <section className="mb-6" aria-label="Manage periods">
