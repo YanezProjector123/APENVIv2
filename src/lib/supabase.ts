@@ -1,12 +1,17 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? ''
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''
+const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL ?? '').trim()
+const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
 
-if (!supabaseUrl || !supabaseAnonKey || supabaseUrl.includes('your-project')) {
+const hasValidConfig = supabaseUrl.length > 0 && supabaseAnonKey.length > 0 && !supabaseUrl.includes('your-project')
+
+if (!hasValidConfig) {
   console.warn(
-    'Supabase env missing. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env (see .env.example).'
+    'Supabase env missing. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env (local) or Vercel → Settings → Environment Variables, then redeploy.'
   )
 }
 
-export const supabase: SupabaseClient = createClient(supabaseUrl || 'https://placeholder.supabase.co', supabaseAnonKey || 'placeholder-key')
+export const supabase: SupabaseClient = createClient(
+  hasValidConfig ? supabaseUrl : 'https://placeholder.supabase.co',
+  hasValidConfig ? supabaseAnonKey : 'placeholder-key'
+)
