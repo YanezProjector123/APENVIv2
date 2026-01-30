@@ -14,7 +14,7 @@ export default function Dashboard() {
     <div className="min-h-screen flex flex-col bg-slate-50 pb-safe-bottom">
       <header className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-slate-200 pt-safe-top">
         <div className="flex items-center justify-between px-4 py-3">
-          <h1 className="text-lg font-semibold text-slate-800">AP Environmental Participation</h1>
+          <h1 className="text-lg font-semibold text-slate-800">AP Environmental Participation <span className="text-xs text-slate-400 font-normal">(v2)</span></h1>
           <button
             onClick={handleSignOut}
             className="text-sm text-slate-600 hover:text-slate-900"
