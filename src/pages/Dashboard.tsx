@@ -26,13 +26,15 @@ export default function Dashboard() {
       <main className="flex-1 px-4 py-6">
         <p className="text-slate-600 mb-6">Welcome back. Manage your periods and students from here.</p>
 
+        <p className="text-sm font-semibold text-slate-700 mb-2">Give participation points</p>
         <Link
           to="/participation"
-          className="block w-full py-4 px-4 rounded-xl bg-primary-600 text-white font-medium text-center hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 mb-4"
+          className="block w-full py-4 px-4 rounded-xl bg-primary-600 text-white font-semibold text-center hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 mb-6"
         >
           PARTICIPATION GIVER
         </Link>
 
+        <p className="text-sm font-semibold text-slate-700 mb-2">Manage classes</p>
         <Link
           to="/periods"
           className="block w-full py-4 px-4 rounded-xl border-2 border-primary-600 text-primary-700 font-medium text-center hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
