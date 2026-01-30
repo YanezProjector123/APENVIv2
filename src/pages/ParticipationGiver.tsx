@@ -97,7 +97,10 @@ export default function ParticipationGiver() {
           <p className="mb-4 text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">{error}</p>
         )}
 
-        <p className="text-slate-600 mb-4">Choose a period, then give participation points (max {MAX_POINTS} per student).</p>
+        <p className="text-slate-600 mb-4">
+          Choose the period you want to get from, then give participation points to students
+          (max {MAX_POINTS} per student).
+        </p>
 
         <label htmlFor="period-select" className="block text-sm font-medium text-slate-700 mb-2">
           Period

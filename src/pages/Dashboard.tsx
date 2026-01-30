@@ -59,7 +59,11 @@ export default function Dashboard() {
           >
             PARTICIPATION GIVER
           </Link>
-          <p className="text-xs text-slate-500 mt-2">Opens a page where you choose a period, then give points to students.</p>
+          <p className="text-xs text-slate-500 mt-2">
+            Choose the period you want to get from, then give participation to each student.
+            You will see a list of first and last names, with a "Give participation" button and
+            their current points (max 100).
+          </p>
         </section>
       </main>
     </div>
