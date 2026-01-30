@@ -1,3 +1,4 @@
+import React from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
@@ -24,20 +25,19 @@ export default function Dashboard() {
       </header>
 
       <main className="flex-1 px-4 py-6">
-        <p className="text-slate-600 mb-6">Welcome back. Manage your periods and students from here.</p>
-
-        <p className="text-sm font-semibold text-slate-700 mb-2">Give participation points</p>
+        {/* Participation Giver — first and most prominent */}
         <Link
           to="/participation"
-          className="block w-full py-4 px-4 rounded-xl bg-primary-600 text-white font-semibold text-center hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 mb-6"
+          className="block w-full py-5 px-4 rounded-2xl bg-primary-600 text-white text-lg font-bold text-center hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 mb-6 shadow-md"
         >
           PARTICIPATION GIVER
         </Link>
 
-        <p className="text-sm font-semibold text-slate-700 mb-2">Manage classes</p>
+        <p className="text-slate-600 mb-4">Welcome back. Manage your periods and students from here.</p>
+
         <Link
           to="/periods"
-          className="block w-full py-4 px-4 rounded-xl border-2 border-primary-600 text-primary-700 font-medium text-center hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+          className="block w-full py-4 px-4 rounded-xl border-2 border-slate-300 text-slate-700 font-medium text-center hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
         >
           View & add periods
         </Link>
