@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, type ChangeEvent, type KeyboardEvent } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Period, Student } from '../types'
@@ -157,8 +157,8 @@ export default function PeriodDetail() {
               ref={nameInputRef}
               type="text"
               value={studentName}
-              onChange={(e) => setStudentName(e.target.value)}
-              onKeyDown={(e) => {
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setStudentName(e.target.value)}
+              onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
                 if (e.key === 'Enter') {
                   e.preventDefault()
                   addStudent()
@@ -198,7 +198,7 @@ export default function PeriodDetail() {
               <textarea
                 id="bulk-names"
                 value={bulkNames}
-                onChange={(e) => setBulkNames(e.target.value)}
+                onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setBulkNames(e.target.value)}
                 placeholder={'Maria Garcia\nJohn Smith\nAlex Chen'}
                 rows={4}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-base focus:outline-none focus:ring-2 focus:ring-primary-500 resize-y"

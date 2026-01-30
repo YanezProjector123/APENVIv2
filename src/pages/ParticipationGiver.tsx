@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ChangeEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Period, Student } from '../types'
@@ -108,7 +108,7 @@ export default function ParticipationGiver() {
         <select
           id="period-select"
           value={selectedPeriodId ?? ''}
-          onChange={(e) => setSelectedPeriodId(e.target.value || null)}
+          onChange={(e: ChangeEvent<HTMLSelectElement>) => setSelectedPeriodId(e.target.value || null)}
           className="w-full min-h-[48px] px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 mb-6"
         >
           <option value="">Select period…</option>
