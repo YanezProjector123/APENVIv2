@@ -1,244 +1,167 @@
-import { useEffect, useState, useRef, type ChangeEvent, type KeyboardEvent } from 'react'
-import { useParams, Link } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
-import type { Period, Student } from '../types'
-
-function parseFullName(full: string): { first: string; last: string } {
-  const t = full.trim()
-  const i = t.indexOf(' ')
-  if (i === -1) return { first: t, last: '' }
-  return { first: t.slice(0, i).trim(), last: t.slice(i + 1).trim() }
-}
+import { useEffect, useState, FormEvent } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { Period, Student } from '../types';
+import { ArrowLeft, Trash2, Plus } from 'lucide-react';
 
 export default function PeriodDetail() {
-  const { periodId } = useParams<{ periodId: string }>()
-  const [period, setPeriod] = useState<Period | null>(null)
-  const [students, setStudents] = useState<Student[]>([])
-  const [loading, setLoading] = useState(true)
-  const [studentName, setStudentName] = useState('')
-  const [bulkNames, setBulkNames] = useState('')
-  const [showBulk, setShowBulk] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [addedFlash, setAddedFlash] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const nameInputRef = useRef<HTMLInputElement>(null)
-
-  async function fetchPeriod() {
-    if (!periodId) return
-    const { data, error: err } = await supabase
-      .from('periods')
-      .select('*')
-      .eq('id', periodId)
-      .single()
-    if (err) {
-      setError(err.message)
-      setPeriod(null)
-      return
-    }
-    setPeriod(data)
-  }
-
-  async function fetchStudents() {
-    if (!periodId) return
-    const { data, error: err } = await supabase
-      .from('students')
-      .select('*')
-      .eq('period_id', periodId)
-      .order('last_name')
-      .order('first_name')
-    if (err) {
-      setError(err.message)
-      setStudents([])
-      return
-    }
-    setStudents(data ?? [])
-  }
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [period, setPeriod] = useState<Period | null>(null);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [loading, setLoading] = useState(true);
+  
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
 
   useEffect(() => {
-    if (!periodId) return
-    Promise.all([fetchPeriod(), fetchStudents()]).finally(() => setLoading(false))
-  }, [periodId])
-
-  async function addStudent() {
-    const trimmed = studentName.trim()
-    if (!periodId || !trimmed) return
-    const { first, last } = parseFullName(trimmed)
-    if (!first) return
-    setSaving(true)
-    setError(null)
-    const { error: err } = await supabase.from('students').insert({
-      period_id: periodId,
-      first_name: first,
-      last_name: last,
-    })
-    if (err) {
-      setError(err.message)
-      setSaving(false)
-      return
+    if (id) {
+      fetchData(id);
     }
-    setStudentName('')
-    setAddedFlash(true)
-    setTimeout(() => setAddedFlash(false), 1200)
-    await fetchStudents()
-    setSaving(false)
-    nameInputRef.current?.focus()
-  }
+  }, [id]);
 
-  async function addBulk() {
-    const lines = bulkNames
-      .split(/\n/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-    if (!periodId || lines.length === 0) return
-    setSaving(true)
-    setError(null)
-    const rows = lines.map((line) => {
-      const { first, last } = parseFullName(line)
-      return { period_id: periodId, first_name: first || line, last_name: last }
-    })
-    const { error: err } = await supabase.from('students').insert(rows)
-    if (err) {
-      setError(err.message)
-      setSaving(false)
-      return
+  const fetchData = async (periodId: string) => {
+    setLoading(true);
+    try {
+      // Fetch period details
+      const { data: periodData, error: periodError } = await supabase
+        .from('periods')
+        .select('*')
+        .eq('id', periodId)
+        .single();
+      
+      if (periodError) throw periodError;
+      setPeriod(periodData);
+
+      // Fetch students
+      const { data: studentsData, error: studentsError } = await supabase
+        .from('students')
+        .select('*')
+        .eq('period_id', periodId)
+        .order('last_name', { ascending: true });
+
+      if (studentsError) throw studentsError;
+      setStudents(studentsData || []);
+
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      // If period not found, redirect to dashboard
+      navigate('/');
+    } finally {
+      setLoading(false);
     }
-    setBulkNames('')
-    setShowBulk(false)
-    await fetchStudents()
-    setSaving(false)
-  }
+  };
 
-  async function removeStudent(id: string) {
-    const { error: err } = await supabase.from('students').delete().eq('id', id)
-    if (err) setError(err.message)
-    else await fetchStudents()
-  }
+  const addStudent = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!id || !firstName || !lastName) return;
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-slate-500">Loading…</p>
-      </div>
-    )
-  }
+    try {
+      const { error } = await supabase
+        .from('students')
+        .insert([{ period_id: id, first_name: firstName, last_name: lastName }]);
 
-  if (!period) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-4">
-        <p className="text-red-600 mb-4">{error ?? 'Period not found.'}</p>
-        <Link to="/periods" className="text-primary-600 font-medium">← Back to periods</Link>
-      </div>
-    )
-  }
+      if (error) throw error;
+      
+      setFirstName('');
+      setLastName('');
+      fetchData(id); // Reload list
+    } catch (error) {
+      console.error('Error adding student:', error);
+    }
+  };
+
+  const deleteStudent = async (studentId: string) => {
+    if (!confirm('Remove this student?')) return;
+
+    try {
+      const { error } = await supabase
+        .from('students')
+        .delete()
+        .eq('id', studentId);
+
+      if (error) throw error;
+      if (id) fetchData(id);
+    } catch (error) {
+      console.error('Error deleting student:', error);
+    }
+  };
+
+  if (loading) return <div className="p-4">Loading...</div>;
+  if (!period) return <div className="p-4">Period not found</div>;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 pb-safe-bottom">
-      <header className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-slate-200 pt-safe-top">
-        <div className="flex items-center justify-between px-4 py-3">
-          <Link to="/periods" className="text-primary-600 text-sm font-medium">← Periods</Link>
-          <h1 className="text-lg font-semibold text-slate-800 truncate max-w-[50%]">{period.name}</h1>
-          <div className="w-16" />
+    <div className="min-h-screen bg-gray-50 pb-20">
+      <header className="bg-white shadow sticky top-0 z-10">
+        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 flex items-center">
+          <button onClick={() => navigate('/')} className="mr-4 text-gray-600 p-2 -ml-2">
+            <ArrowLeft className="h-6 w-6" />
+          </button>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 truncate">
+            {period.name}
+          </h1>
         </div>
       </header>
 
-      <main className="flex-1 px-4 py-4">
-        {error && (
-          <p className="mb-4 text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">{error}</p>
-        )}
-
-        {/* Always-visible add form — one field, add another right after */}
-        <div className="mb-6 p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
-          <label htmlFor="student-name" className="block text-sm font-medium text-slate-700 mb-2">
-            Add student
-          </label>
-          <div className="flex gap-2">
+      <main className="mx-auto max-w-7xl p-4 sm:px-6 lg:px-8">
+        {/* Add Student Form */}
+        <div className="bg-white rounded-lg shadow p-4 mb-6">
+          <h2 className="text-lg font-medium text-gray-900 mb-4">Add Student</h2>
+          <form onSubmit={addStudent} className="flex flex-col gap-3 sm:flex-row">
             <input
-              id="student-name"
-              ref={nameInputRef}
               type="text"
-              value={studentName}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setStudentName(e.target.value)}
-              onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  addStudent()
-                }
-              }}
-              placeholder="e.g. Maria Garcia or John Smith"
-              autoComplete="off"
-              className="flex-1 min-h-[48px] px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-base focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              placeholder="First Name"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 px-3"
+              required
+            />
+            <input
+              type="text"
+              placeholder="Last Name"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 px-3"
+              required
             />
             <button
-              type="button"
-              onClick={addStudent}
-              disabled={saving || !studentName.trim()}
-              className="min-h-[48px] min-w-[56px] px-4 rounded-xl bg-primary-600 text-white font-medium hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center"
-              aria-label="Add student"
+              type="submit"
+              className="inline-flex justify-center items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             >
-              {saving ? '…' : addedFlash ? '✓' : 'Add'}
+              <Plus className="h-5 w-5 mr-1" /> Add
             </button>
-          </div>
-          <p className="mt-2 text-xs text-slate-500">
-            Type first and last name, then tap Add or press Enter. Form stays open to add more.
-          </p>
-
-          {/* Bulk add toggle */}
-          <button
-            type="button"
-            onClick={() => { setShowBulk((b) => !b); setError(null); }}
-            className="mt-3 text-sm text-primary-600 hover:text-primary-700 font-medium"
-          >
-            {showBulk ? '− Single name' : '+ Add multiple (paste list)'}
-          </button>
-          {showBulk && (
-            <div className="mt-3 pt-3 border-t border-slate-200">
-              <label htmlFor="bulk-names" className="block text-sm font-medium text-slate-700 mb-2">
-                Paste names, one per line (First Last)
-              </label>
-              <textarea
-                id="bulk-names"
-                value={bulkNames}
-                onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setBulkNames(e.target.value)}
-                placeholder={'Maria Garcia\nJohn Smith\nAlex Chen'}
-                rows={4}
-                className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-base focus:outline-none focus:ring-2 focus:ring-primary-500 resize-y"
-              />
-              <button
-                type="button"
-                onClick={addBulk}
-                disabled={saving || !bulkNames.trim()}
-                className="mt-2 w-full min-h-[48px] rounded-xl bg-primary-600 text-white font-medium hover:bg-primary-700 disabled:opacity-50"
-              >
-                {saving ? 'Adding…' : `Add ${bulkNames.trim().split(/\n/).filter(Boolean).length} students`}
-              </button>
-            </div>
-          )}
+          </form>
         </div>
 
-        {students.length === 0 ? (
-          <p className="text-slate-500 text-center py-8">No students in this period yet.</p>
-        ) : (
-          <ul className="space-y-2">
-            {students.map((s) => (
-              <li
-                key={s.id}
-                className="flex items-center justify-between gap-3 py-3 px-4 rounded-xl bg-white border border-slate-200 min-h-[52px]"
-              >
-                <span className="font-medium text-slate-800 flex-1">
-                  {s.first_name} {s.last_name}
-                </span>
-                <button
-                  onClick={() => removeStudent(s.id)}
-                  className="min-h-[44px] min-w-[44px] px-3 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 active:bg-red-100 touch-manipulation"
-                  aria-label={`Remove ${s.first_name} ${s.last_name}`}
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
+        {/* Student List */}
+        <div className="bg-white rounded-lg shadow overflow-hidden">
+          <ul role="list" className="divide-y divide-gray-100">
+            {students.length === 0 ? (
+                <li className="p-4 text-center text-gray-500">No students added yet.</li>
+            ) : (
+                students.map((student) => (
+                <li key={student.id} className="flex justify-between gap-x-6 py-4 px-4 hover:bg-gray-50">
+                    <div className="flex min-w-0 gap-x-4">
+                    <div className="min-w-0 flex-auto">
+                        <p className="text-base font-semibold leading-6 text-gray-900">
+                        {student.first_name} {student.last_name}
+                        </p>
+                    </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-x-4">
+                    <button 
+                        onClick={() => deleteStudent(student.id)}
+                        className="text-gray-400 hover:text-red-500"
+                    >
+                        <Trash2 className="h-5 w-5" />
+                    </button>
+                    </div>
+                </li>
+                ))
+            )}
           </ul>
-        )}
+        </div>
       </main>
     </div>
-  )
+  );
 }

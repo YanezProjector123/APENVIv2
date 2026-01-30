@@ -1,146 +1,145 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
-import type { Period } from '../types'
-
-const PERIOD_TYPES = ['Period 1', 'Period 2', 'Period 3', 'Period 4', 'Period 5', 'Period 6', 'Period 7', 'Period 8']
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
+import { Period } from '../types';
+import { Plus, Trash2, ArrowLeft } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 
 export default function Periods() {
-  const [periods, setPeriods] = useState<Period[]>([])
-  const [loading, setLoading] = useState(true)
-  const [showAdd, setShowAdd] = useState(false)
-  const [newName, setNewName] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function fetchPeriods() {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-    const { data, error: err } = await supabase
-      .from('periods')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-    if (err) {
-      setError(err.message)
-      setPeriods([])
-      return
-    }
-    setPeriods(data ?? [])
-  }
+  const [periods, setPeriods] = useState<Period[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [customName, setCustomName] = useState('');
+  const navigate = useNavigate();
 
   useEffect(() => {
-    fetchPeriods().finally(() => setLoading(false))
-  }, [])
+    fetchPeriods();
+  }, []);
 
-  async function addPeriod() {
-    if (!newName.trim()) return
-    setSaving(true)
-    setError(null)
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      setError('Not signed in')
-      setSaving(false)
-      return
+  const fetchPeriods = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('periods')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+      setPeriods(data || []);
+    } catch (error) {
+      console.error('Error fetching periods:', error);
+    } finally {
+      setLoading(false);
     }
-    const { data, error: err } = await supabase
-      .from('periods')
-      .insert({ user_id: user.id, name: newName.trim() })
-      .select()
-      .single()
-    if (err) {
-      setError(err.message)
-      setSaving(false)
-      return
+  };
+
+  const addPeriod = async (name: string) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { error } = await supabase
+        .from('periods')
+        .insert([{ user_id: user.id, name }]);
+
+      if (error) throw error;
+      fetchPeriods();
+      setCustomName('');
+    } catch (error) {
+      console.error('Error adding period:', error);
     }
-    setPeriods((p) => [data, ...p])
-    setNewName('')
-    setShowAdd(false)
-    setSaving(false)
-  }
+  };
+
+  const deletePeriod = async (id: string) => {
+    if (!confirm('Are you sure? This will delete all students in this period.')) return;
+
+    try {
+      const { error } = await supabase
+        .from('periods')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      fetchPeriods();
+    } catch (error) {
+      console.error('Error deleting period:', error);
+    }
+  };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 pb-safe-bottom">
-      <header className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-slate-200 pt-safe-top">
-        <div className="flex items-center justify-between px-4 py-3">
-          <Link to="/" className="text-primary-600 text-sm font-medium">← Dashboard</Link>
-          <h1 className="text-lg font-semibold text-slate-800">Periods</h1>
-          <div className="w-16" />
+    <div className="min-h-screen bg-gray-50 pb-20">
+      <header className="bg-white shadow">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 flex items-center">
+            <button onClick={() => navigate('/')} className="mr-4 text-gray-600">
+                <ArrowLeft />
+            </button>
+            <h1 className="text-3xl font-bold tracking-tight text-gray-900">Manage Periods</h1>
         </div>
       </header>
-
-      <main className="flex-1 px-4 py-4">
-        {error && (
-          <p className="mb-4 text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">{error}</p>
-        )}
-
-        {!showAdd ? (
-          <button
-            onClick={() => setShowAdd(true)}
-            className="w-full py-3 px-4 rounded-xl bg-primary-600 text-white font-medium mb-6 hover:bg-primary-700"
-          >
-            + Add a period
-          </button>
-        ) : (
-          <div className="mb-6 p-4 rounded-xl bg-white border border-slate-200">
-            <p className="text-sm font-medium text-slate-700 mb-2">New period name</p>
-            <input
-              type="text"
-              value={newName}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setNewName(e.target.value)}
-              placeholder="e.g. Period 1"
-              className="w-full px-4 py-3 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder-slate-400 mb-2"
-            />
-            <p className="text-xs text-slate-500 mb-2">Quick add:</p>
-            <div className="flex flex-wrap gap-2 mb-3">
-              {PERIOD_TYPES.map((t) => (
+      <main>
+        <div className="mx-auto max-w-7xl py-6 sm:px-6 lg:px-8 px-4">
+          
+          {/* Quick Add Buttons */}
+          <div className="mb-8">
+            <h2 className="text-lg font-medium text-gray-900 mb-4">Quick Add</h2>
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
                 <button
-                  key={t}
-                  type="button"
-                  onClick={() => setNewName(t)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-sm hover:bg-slate-100"
+                  key={num}
+                  onClick={() => addPeriod(`Period ${num}`)}
+                  className="flex items-center justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
                 >
-                  {t}
+                  P{num}
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Custom Add */}
+          <div className="mb-8">
+            <h2 className="text-lg font-medium text-gray-900 mb-4">Add Custom Period</h2>
             <div className="flex gap-2">
+              <input
+                type="text"
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+                placeholder="e.g. Advisory"
+                className="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 px-3"
+              />
               <button
-                onClick={addPeriod}
-                disabled={saving || !newName.trim()}
-                className="flex-1 py-2 rounded-lg bg-primary-600 text-white font-medium disabled:opacity-50"
+                onClick={() => customName && addPeriod(customName)}
+                className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
               >
-                {saving ? 'Adding…' : 'Add'}
-              </button>
-              <button
-                onClick={() => { setShowAdd(false); setNewName(''); setError(null); }}
-                className="flex-1 py-2 rounded-lg border border-slate-300 text-slate-700"
-              >
-                Cancel
+                <Plus className="h-5 w-5" />
               </button>
             </div>
           </div>
-        )}
 
-        {loading ? (
-          <p className="text-slate-500 text-center py-8">Loading periods…</p>
-        ) : periods.length === 0 ? (
-          <p className="text-slate-500 text-center py-8">No periods yet. Add one above.</p>
-        ) : (
-          <ul className="space-y-2">
-            {periods.map((p) => (
-              <li key={p.id}>
-                <Link
-                  to={`/periods/${p.id}`}
-                  className="block py-4 px-4 rounded-xl bg-white border border-slate-200 hover:border-primary-300 hover:bg-primary-50/50"
+          {/* List */}
+          <div className="space-y-4">
+             <h2 className="text-lg font-medium text-gray-900">Your Periods</h2>
+            {loading ? (
+              <p>Loading...</p>
+            ) : periods.length === 0 ? (
+              <p className="text-gray-500">No periods yet.</p>
+            ) : (
+              periods.map((period) => (
+                <div
+                  key={period.id}
+                  className="flex items-center justify-between rounded-lg bg-white p-4 shadow"
                 >
-                  <span className="font-medium text-slate-800">{p.name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+                  <Link to={`/periods/${period.id}`} className="font-medium text-indigo-600 hover:text-indigo-500">
+                    {period.name}
+                  </Link>
+                  <button
+                    onClick={() => deletePeriod(period.id)}
+                    className="text-gray-400 hover:text-red-500"
+                  >
+                    <Trash2 className="h-5 w-5" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
       </main>
     </div>
-  )
+  );
 }

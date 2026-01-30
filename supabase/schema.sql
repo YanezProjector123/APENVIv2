@@ -1,56 +1,78 @@
--- Run this in the Supabase SQL Editor (Dashboard → SQL Editor) to create tables and RLS.
-
--- Periods: one per class period, owned by the logged-in user
-create table if not exists public.periods (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
+-- Create tables
+create table periods (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) on delete cascade not null,
   name text not null,
-  created_at timestamptz not null default now()
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
--- Students: first name + last name per period, participation points (max 100)
-create table if not exists public.students (
-  id uuid primary key default gen_random_uuid(),
-  period_id uuid not null references public.periods(id) on delete cascade,
+create table students (
+  id uuid default gen_random_uuid() primary key,
+  period_id uuid references periods(id) on delete cascade not null,
   first_name text not null,
   last_name text not null,
-  participation_points int not null default 0 check (participation_points >= 0 and participation_points <= 100),
-  created_at timestamptz not null default now()
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
--- If you already had the students table, run this once in SQL Editor to add participation (max 100):
--- alter table public.students add column if not exists participation_points int not null default 0 check (participation_points >= 0 and participation_points <= 100);
+-- Enable RLS
+alter table periods enable row level security;
+alter table students enable row level security;
 
--- Row Level Security: users only see/edit their own data
-alter table public.periods enable row level security;
-alter table public.students enable row level security;
+-- Policies for periods
+create policy "Users can view their own periods"
+  on periods for select
+  using (auth.uid() = user_id);
 
--- Drop policies if they exist so this script can be re-run safely
-drop policy if exists "Users can manage own periods" on public.periods;
-drop policy if exists "Users can manage students in own periods" on public.students;
-
--- Periods: user can do everything on their own rows
-create policy "Users can manage own periods"
-  on public.periods for all
-  using (auth.uid() = user_id)
+create policy "Users can insert their own periods"
+  on periods for insert
   with check (auth.uid() = user_id);
 
--- Students: user can do everything on students in their periods
-create policy "Users can manage students in own periods"
-  on public.students for all
+create policy "Users can update their own periods"
+  on periods for update
+  using (auth.uid() = user_id);
+
+create policy "Users can delete their own periods"
+  on periods for delete
+  using (auth.uid() = user_id);
+
+-- Policies for students
+-- Students are accessible if they belong to a period owned by the user
+create policy "Users can view students in their periods"
+  on students for select
   using (
     exists (
-      select 1 from public.periods p
-      where p.id = students.period_id and p.user_id = auth.uid()
-    )
-  )
-  with check (
-    exists (
-      select 1 from public.periods p
-      where p.id = students.period_id and p.user_id = auth.uid()
+      select 1 from periods
+      where periods.id = students.period_id
+      and periods.user_id = auth.uid()
     )
   );
 
--- Optional: indexes for faster lookups
-create index if not exists idx_periods_user_id on public.periods(user_id);
-create index if not exists idx_students_period_id on public.students(period_id);
+create policy "Users can insert students in their periods"
+  on students for insert
+  with check (
+    exists (
+      select 1 from periods
+      where periods.id = students.period_id
+      and periods.user_id = auth.uid()
+    )
+  );
+
+create policy "Users can update students in their periods"
+  on students for update
+  using (
+    exists (
+      select 1 from periods
+      where periods.id = students.period_id
+      and periods.user_id = auth.uid()
+    )
+  );
+
+create policy "Users can delete students in their periods"
+  on students for delete
+  using (
+    exists (
+      select 1 from periods
+      where periods.id = students.period_id
+      and periods.user_id = auth.uid()
+    )
+  );
