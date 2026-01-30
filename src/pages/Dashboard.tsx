@@ -27,23 +27,8 @@ export default function Dashboard() {
       <main className="flex-1 px-4 py-6">
         <p className="text-slate-600 mb-4">Welcome back. Manage your periods and students from here.</p>
 
-        {/* Give participation points — main action */}
-        <section className="mb-6" aria-label="Give participation points">
-          <h2 className="text-sm font-bold text-slate-800 mb-2 uppercase tracking-wide">
-            Give participation points
-          </h2>
-          <Link
-            to="/participation"
-            className="block w-full py-5 px-4 rounded-2xl text-white text-lg font-bold text-center hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 mb-2 shadow-lg border-2 border-emerald-700"
-            style={{ backgroundColor: '#059669' }}
-          >
-            PARTICIPATION GIVER
-          </Link>
-          <p className="text-xs text-slate-500">Tap to choose a period and give points to students.</p>
-        </section>
-
-        {/* Manage periods */}
-        <section aria-label="Manage periods">
+        {/* 1. View & add periods — first */}
+        <section className="mb-6" aria-label="Manage periods">
           <h2 className="text-sm font-bold text-slate-800 mb-2 uppercase tracking-wide">
             Manage classes
           </h2>
@@ -53,6 +38,21 @@ export default function Dashboard() {
           >
             View & add periods
           </Link>
+        </section>
+
+        {/* 2. Participation Giver — under View & add periods, opens period picker then give points */}
+        <section aria-label="Give participation points">
+          <h2 className="text-sm font-bold text-slate-800 mb-2 uppercase tracking-wide">
+            Give participation points
+          </h2>
+          <Link
+            to="/participation"
+            className="block w-full py-5 px-4 rounded-2xl text-white text-lg font-bold text-center hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 shadow-lg border-2 border-emerald-700"
+            style={{ backgroundColor: '#059669' }}
+          >
+            PARTICIPATION GIVER
+          </Link>
+          <p className="text-xs text-slate-500 mt-2">Opens a page where you choose a period, then give points to students.</p>
         </section>
       </main>
     </div>
