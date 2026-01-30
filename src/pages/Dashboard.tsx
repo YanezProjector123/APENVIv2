@@ -1,4 +1,3 @@
-import React from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
@@ -47,8 +46,7 @@ export default function Dashboard() {
           </h2>
           <Link
             to="/participation"
-            className="block w-full py-5 px-4 rounded-2xl text-white text-lg font-bold text-center hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 shadow-lg border-2 border-emerald-700"
-            style={{ backgroundColor: '#059669' }}
+            className="block w-full py-5 px-4 rounded-2xl text-white text-lg font-bold text-center hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 shadow-lg border-2 border-emerald-700 bg-emerald-600"
           >
             PARTICIPATION GIVER
           </Link>
