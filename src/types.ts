@@ -10,5 +10,6 @@ export type Student = {
   period_id: string
   first_name: string
   last_name: string
+  participation_points: number
   created_at: string
 }

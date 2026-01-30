@@ -27,8 +27,15 @@ export default function Dashboard() {
         <p className="text-slate-600 mb-6">Welcome back. Manage your periods and students from here.</p>
 
         <Link
+          to="/participation"
+          className="block w-full py-4 px-4 rounded-xl bg-primary-600 text-white font-medium text-center hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 mb-4"
+        >
+          PARTICIPATION GIVER
+        </Link>
+
+        <Link
           to="/periods"
-          className="block w-full py-4 px-4 rounded-xl bg-primary-600 text-white font-medium text-center hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+          className="block w-full py-4 px-4 rounded-xl border-2 border-primary-600 text-primary-700 font-medium text-center hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
         >
           View & add periods
         </Link>

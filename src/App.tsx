@@ -6,6 +6,7 @@ import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Periods from './pages/Periods'
 import PeriodDetail from './pages/PeriodDetail'
+import ParticipationGiver from './pages/ParticipationGiver'
 
 function App() {
   const [user, setUser] = useState<User | null>(null)
@@ -38,6 +39,7 @@ function App() {
       <Route path="/" element={user ? <Dashboard /> : <Navigate to="/login" replace />} />
       <Route path="/periods" element={user ? <Periods /> : <Navigate to="/login" replace />} />
       <Route path="/periods/:periodId" element={user ? <PeriodDetail /> : <Navigate to="/login" replace />} />
+      <Route path="/participation" element={user ? <ParticipationGiver /> : <Navigate to="/login" replace />} />
       <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
     </Routes>
   )
