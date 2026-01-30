@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { Period, Student } from '../types'
@@ -35,7 +35,7 @@ export default function ParticipationGiver() {
       setError(err.message)
       setPeriods([])
     } else {
-      setPeriods(data ?? [])
+      setPeriods((data as Period[] | null) ?? [])
       if ((data?.length ?? 0) > 0 && !selectedPeriodId) setSelectedPeriodId(data![0].id)
     }
     setLoading(false)
@@ -53,7 +53,8 @@ export default function ParticipationGiver() {
       setError(err.message)
       setStudents([])
     } else {
-      setStudents((data ?? []).map((s) => ({ ...s, participation_points: s.participation_points ?? 0 })))
+      const studentsData = (data as Student[] | null) ?? []
+      setStudents(studentsData.map((s) => ({ ...s, participation_points: s.participation_points ?? 0 })))
     }
     setLoading(false)
   }
@@ -108,7 +109,7 @@ export default function ParticipationGiver() {
         <select
           id="period-select"
           value={selectedPeriodId ?? ''}
-          onChange={(e: ChangeEvent<HTMLSelectElement>) => setSelectedPeriodId(e.target.value || null)}
+          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSelectedPeriodId(e.target.value || null)}
           className="w-full min-h-[48px] px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 mb-6"
         >
           <option value="">Select period…</option>
