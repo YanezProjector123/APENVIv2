@@ -2,7 +2,7 @@ import { useEffect, useState, FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { Period, Student } from '../types';
-import { ArrowLeft, Trash2, Plus, Users, RotateCcw, Medal } from 'lucide-react';
+import { ArrowLeft, Trash2, Plus, Users, RotateCcw, Medal, Settings, X } from 'lucide-react';
 import clsx from 'clsx';
 
 export default function PeriodDetail() {
@@ -12,6 +12,8 @@ export default function PeriodDetail() {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [participationMode, setParticipationMode] = useState(false);
+  const [pointsIncrement, setPointsIncrement] = useState(1);
+  const [showSettings, setShowSettings] = useState(false);
   
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -20,7 +22,24 @@ export default function PeriodDetail() {
     if (id) {
       fetchData(id);
     }
+    // Fetch user settings
+    fetchSettings();
   }, [id]);
+
+  const fetchSettings = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.user_metadata?.points_increment) {
+      setPointsIncrement(Number(user.user_metadata.points_increment));
+    }
+  };
+
+  const saveSettings = async (increment: number) => {
+    setPointsIncrement(increment);
+    const { error } = await supabase.auth.updateUser({
+      data: { points_increment: increment }
+    });
+    if (error) console.error('Error saving settings:', error);
+  };
 
   const fetchData = async (periodId: string) => {
     setLoading(true);
@@ -90,10 +109,10 @@ export default function PeriodDetail() {
   };
 
   // Participation Logic
-  const updatePoints = async (studentId: string, newPoints: number) => {
-    if (newPoints > 100) return; // Max cap
-    if (newPoints < 0) newPoints = 0;
-
+  const updatePoints = async (studentId: string, currentPoints: number) => {
+    let newPoints = currentPoints + pointsIncrement;
+    if (newPoints > 100) newPoints = 100; // Hard cap at 100
+    
     // Optimistic update
     setStudents(prev => prev.map(s => s.id === studentId ? { ...s, points: newPoints } : s));
 
@@ -130,6 +149,23 @@ export default function PeriodDetail() {
     }
   };
 
+  const resetSingleStudent = async (studentId: string) => {
+     // Optimistic update
+    setStudents(prev => prev.map(s => s.id === studentId ? { ...s, points: 0 } : s));
+
+    try {
+      const { error } = await supabase
+        .from('students')
+        .update({ points: 0 })
+        .eq('id', studentId);
+
+      if (error) throw error;
+    } catch (error) {
+      console.error('Error updating points:', error);
+      if (id) fetchData(id); 
+    }
+  }
+
   if (loading) return <div className="p-4">Loading...</div>;
   if (!period) return <div className="p-4">Period not found</div>;
 
@@ -146,43 +182,110 @@ export default function PeriodDetail() {
             </h1>
           </div>
           
-          <button
-            onClick={() => setParticipationMode(!participationMode)}
-            className={clsx(
-              "flex items-center rounded-full px-4 py-2 text-sm font-semibold shadow-sm transition-colors",
-              participationMode 
-                ? "bg-indigo-600 text-white hover:bg-indigo-500" 
-                : "bg-white text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
-            )}
-          >
-            {participationMode ? (
-              <>
-                <Users className="h-4 w-4 mr-2" />
-                Mode: ON
-              </>
-            ) : (
-              <>
-                <Medal className="h-4 w-4 mr-2" />
-                Participation
-              </>
-            )}
-          </button>
+          <div className="flex gap-2">
+             <button
+              onClick={() => setShowSettings(true)}
+              className="flex items-center justify-center rounded-full p-2 text-gray-500 hover:bg-gray-100 transition-colors"
+              title="Settings"
+            >
+              <Settings className="h-6 w-6" />
+            </button>
+
+            <button
+              onClick={() => setParticipationMode(!participationMode)}
+              className={clsx(
+                "flex items-center rounded-full px-4 py-2 text-sm font-semibold shadow-sm transition-colors",
+                participationMode 
+                  ? "bg-indigo-600 text-white hover:bg-indigo-500" 
+                  : "bg-white text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
+              )}
+            >
+              {participationMode ? (
+                <>
+                  <Users className="h-4 w-4 mr-2" />
+                  Mode: ON
+                </>
+              ) : (
+                <>
+                  <Medal className="h-4 w-4 mr-2" />
+                  Participation
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </header>
+
+      {/* Settings Modal */}
+      {showSettings && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-gray-900">Participation Settings</h3>
+              <button onClick={() => setShowSettings(false)} className="text-gray-400 hover:text-gray-600">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            
+            <div className="mb-6">
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                Points per click
+              </label>
+              <div className="flex gap-2">
+                {[1, 2, 5, 10].map((val) => (
+                  <button
+                    key={val}
+                    onClick={() => saveSettings(val)}
+                    className={clsx(
+                      "flex-1 rounded-md py-2 text-sm font-semibold shadow-sm ring-1 ring-inset",
+                      pointsIncrement === val
+                        ? "bg-indigo-600 text-white ring-indigo-600"
+                        : "bg-white text-gray-900 ring-gray-300 hover:bg-gray-50"
+                    )}
+                  >
+                    +{val}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3">
+                 <p className="text-xs text-gray-500">Custom amount:</p>
+                 <input 
+                    type="number" 
+                    min="1" 
+                    max="100" 
+                    value={pointsIncrement}
+                    onChange={(e) => saveSettings(Math.max(1, parseInt(e.target.value) || 1))}
+                    className="mt-1 block w-full rounded-md border-gray-300 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6 px-3"
+                 />
+              </div>
+            </div>
+
+            <button
+              onClick={() => setShowSettings(false)}
+              className="w-full rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
 
       <main className="mx-auto max-w-7xl p-4 sm:px-6 lg:px-8">
         
         {participationMode ? (
           /* PARTICIPATION MODE VIEW */
           <div className="space-y-6">
-            <div className="flex justify-end">
-              <button
-                onClick={resetAllPoints}
-                className="flex items-center text-sm text-red-600 hover:text-red-700 font-medium bg-red-50 px-3 py-2 rounded-md"
-              >
-                <RotateCcw className="h-4 w-4 mr-2" />
-                Reset All Points
-              </button>
+            <div className="flex justify-between items-center bg-indigo-50 p-3 rounded-lg border border-indigo-100">
+                <p className="text-sm text-indigo-700 font-medium">
+                    Giving <span className="font-bold">+{pointsIncrement}</span> points per click
+                </p>
+                <button
+                    onClick={resetAllPoints}
+                    className="flex items-center text-sm text-red-600 hover:text-red-700 font-medium bg-white px-3 py-1.5 rounded-md shadow-sm ring-1 ring-inset ring-red-200"
+                >
+                    <RotateCcw className="h-4 w-4 mr-2" />
+                    Reset All
+                </button>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -215,7 +318,7 @@ export default function PeriodDetail() {
                       <div className="flex flex-col gap-2">
                          {/* Give Point Button */}
                         <button
-                          onClick={() => updatePoints(student.id, student.points + 1)}
+                          onClick={() => updatePoints(student.id, student.points)}
                           disabled={isMax}
                           className={clsx(
                             "flex h-12 w-12 items-center justify-center rounded-full shadow-sm transition-all active:scale-95",
@@ -232,7 +335,7 @@ export default function PeriodDetail() {
                             <button 
                                 onClick={() => {
                                     if(confirm(`Reset points for ${student.first_name}?`)) {
-                                        updatePoints(student.id, 0);
+                                        resetSingleStudent(student.id);
                                     }
                                 }}
                                 className="self-center text-gray-300 hover:text-red-400 p-1"
